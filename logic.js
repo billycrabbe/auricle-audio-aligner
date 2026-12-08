@@ -22,6 +22,8 @@
   const WINDOWS = 5; // separate stretches, to check the answer holds across the song
   const MAX_LAG_SECONDS = 0.05; // +/- 50 ms: close mics, overheads and most rooms
   const BLOCK_SECONDS = 0.1;
+  const PREVIEW_PRE = 0.004; // hit view: from just before the attack
+  const PREVIEW_SECONDS = 0.03; // ... for 30 ms
   const REF_WEIGHT = 0.66; // choosing where to measure: 0 = where the track is loud, 1 = where the reference is
 
   /** A name without the `_1` LUNA adds to recorded track names, for matching. */
@@ -30,10 +32,16 @@
   const isDrumName = (name) => DRUM_RE.test(plainName(name));
   const isRoomName = (name) => ROOM_RE.test(plainName(name));
 
-  /** The default reference: a mono overhead if there is one, else the first overhead, else the first drum track. */
+  /**
+   * The default reference: the snare top (what a full kit is usually lined up to), else a mono
+   * overhead, else the first overhead, else the first drum track.
+   */
   function pickReference(tracks) {
     const names = tracks.map((t) => plainName(t.name.value));
-    let i = names.findIndex((n) => OH_RE.test(n) && /mono|center|centre/i.test(n));
+    const snare = (n) => /\b(snare|snr|sn)\b/i.test(n) && !/\b(bottom|btm|bot|under|bt)\b/i.test(n);
+    let i = names.findIndex((n) => snare(n) && /\btop\b/i.test(n) && !/\b(condenser|cond)\b/i.test(n));
+    if (i < 0) i = names.findIndex((n) => snare(n));
+    if (i < 0) i = names.findIndex((n) => OH_RE.test(n) && /mono|center|centre/i.test(n));
     if (i < 0) i = names.findIndex((n) => OH_RE.test(n));
     if (i < 0) i = names.findIndex((n) => isDrumName(n));
     return i < 0 ? undefined : tracks[i].id;
@@ -52,7 +60,7 @@
     const tracks = audioTracks(session);
     return {
       referenceId: pickReference(tracks.filter((t) => isDrumName(t.name.value))),
-      tracks: tracks.map((t) => ({ id: t.id, name: t.name.value ?? t.id, drum: isDrumName(t.name.value), room: isRoomName(t.name.value) })),
+      tracks: tracks.map((t) => ({ id: t.id, name: t.name.value ?? t.id, color: t.color?.value, drum: isDrumName(t.name.value), room: isRoomName(t.name.value) })),
     };
   }
 
@@ -200,14 +208,26 @@
         if (!starts.length) throw new Error(`no ${WINDOW_SECONDS} s stretch shared with the reference`);
 
         const per = [];
+        let preview;
         for (const s of starts) {
           const a = from + s * BLOCK_SECONDS;
           const c = clipCovering(clips, a - margin, a + WINDOW_SECONDS + margin);
           const { samples } = await readTimeline(session, reader, c, a - maxLag / sr, winFrames + 2 * maxLag);
-          per.push(AlignDSP.measure(await prepAt(s), samples));
+          const prep = await prepAt(s);
+          per.push(AlignDSP.measure(prep, samples));
+          // The hit view: the reference's strongest hit in the first stretch, and the track around it.
+          if (!preview) {
+            const [hit] = AlignDSP.detectHits(prep.ref, sr, { maxHits: 1 });
+            const pre = Math.round(PREVIEW_PRE * sr);
+            const len = Math.round(PREVIEW_SECONDS * sr);
+            if (hit && hit.index - pre >= 0 && hit.index - pre + len <= prep.ref.length) {
+              const i0 = hit.index - pre;
+              preview = { ref: prep.ref.slice(i0, i0 + len), track: samples.slice(i0, i0 + len + 2 * maxLag), pre, maxLag, sampleRate: sr };
+            }
+          }
           await new Promise((r) => setTimeout(r, 0)); // keep the page responsive between FFTs
         }
-        results.push({ ...base, ...combine(per, sr), windows: starts.map((s) => from + s * BLOCK_SECONDS) });
+        results.push({ ...base, ...combine(per, sr), windows: starts.map((s) => from + s * BLOCK_SECONDS), preview });
       } catch (e) {
         results.push({ ...base, error: e?.message ?? String(e) });
       }
@@ -277,7 +297,7 @@
       // Room mics are left as they are by default: late on purpose, and their polarity against a
       // close reference is a matter of taste.
       if (canFlip && sure && !room && (r.polarity === -1 || r.polarity === 1)) invert = (r.polarity === -1) !== refInv;
-      out[r.trackId] = { align: sure && !room && Math.abs(r.lag) >= 0.5, invert, invertNow, canFlip, suggestInvert: (r.polarity === -1) !== refInv && r.polarity !== 0 };
+      out[r.trackId] = { align: sure && !room && Math.abs(r.lag) >= 0.5, invert, invertNow, refInvert: refInv, canFlip, suggestInvert: (r.polarity === -1) !== refInv && r.polarity !== 0 };
     }
     return out;
   }

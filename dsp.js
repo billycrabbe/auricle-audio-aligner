@@ -237,6 +237,59 @@
     return out;
   }
 
-  const api = { parseWavHeader, decodeMono, fft, nextPow2, prepareReference, measure, loudestWindow, envelope };
+  // ---------- Hits ----------
+
+  /**
+   * Find the reference's hits: sharp rises in high-passed energy (the attack of a drum, not the
+   * swell of a cymbal), at least `minGapSec` apart, loud enough to count. Returns the strongest
+   * `maxHits`, in time order, as `{ index, strength }` (index = the sample where the attack starts).
+   */
+  function detectHits(x, sampleRate, options = {}) {
+    const maxHits = options.maxHits ?? 48;
+    const minGap = Math.round((options.minGapSec ?? 0.12) * sampleRate);
+    const hop = Math.max(1, Math.round(sampleRate / 1000)); // 1 ms frames
+    const frames = Math.floor((x.length - 1) / hop);
+    if (frames < 40) return [];
+    // Energy of the first difference: a cheap high-pass that favours attacks over low-end boom.
+    const e = new Float64Array(frames);
+    for (let f = 0; f < frames; f++) {
+      let s = 0;
+      for (let i = f * hop + 1; i < (f + 1) * hop + 1; i++) { const d = x[i] - x[i - 1]; s += d * d; }
+      e[f] = s;
+    }
+    let maxE = 0;
+    for (const v of e) if (v > maxE) maxE = v;
+    if (maxE <= 0) return [];
+    // Onset strength: this frame's energy over the average of the 20 ms before it.
+    const back = 20;
+    const strength = new Float64Array(frames);
+    let run = 0;
+    for (let f = 0; f < frames; f++) {
+      if (f >= back) {
+        const before = run / back + maxE * 1e-6;
+        strength[f] = e[f] > maxE * 0.02 ? e[f] / before : 0;
+      }
+      run += e[f];
+      if (f >= back) run -= e[f - back];
+    }
+    // Peaks: rises of at least 8x (9 dB) that are the biggest within the gap either side.
+    const gapF = Math.max(1, Math.round(minGap / hop));
+    const hits = [];
+    for (let f = back; f < frames; f++) {
+      const s = strength[f];
+      if (s < 8) continue;
+      let isMax = true;
+      for (let g = Math.max(0, f - gapF); g <= Math.min(frames - 1, f + gapF); g++) if (strength[g] > s || (strength[g] === s && g < f)) { isMax = false; break; }
+      if (!isMax) continue;
+      // Loudness of the hit itself: energy over the next 10 ms.
+      let loud = 0;
+      for (let g = f; g < Math.min(frames, f + 10); g++) loud += e[g];
+      hits.push({ index: f * hop, strength: loud });
+    }
+    hits.sort((a, b) => b.strength - a.strength);
+    return hits.slice(0, maxHits).sort((a, b) => a.index - b.index);
+  }
+
+  const api = { parseWavHeader, decodeMono, fft, nextPow2, prepareReference, measure, loudestWindow, envelope, detectHits };
   globalThis.AlignDSP = api;
 })();

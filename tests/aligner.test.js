@@ -84,17 +84,33 @@ describe('measuring', () => {
     expect(L.combine([p(10, -1), p(14, -1), p(12, -1), p(90, 1), p(-40, 1)], SR)).toMatchObject({ lag: 12, confidence: 'medium', polarity: -1 });
     expect(L.combine([p(10, -1), p(200, 1), p(-50, -1), p(90, 1), p(400, 1)], SR)).toMatchObject({ confidence: 'low', polarity: 0 });
   });
+
+  it('finds the hits in a kit', () => {
+    const x = kit(4);
+    const hits = D.detectHits(x, SR, { maxHits: 100 });
+    expect(hits.length).toBeGreaterThan(8);
+    // Each found hit is at a burst's start, within 2 ms.
+    for (const h of hits) {
+      let before = 0, after = 0;
+      for (let i = 1; i <= 48; i++) { before += Math.abs(x[h.index - 96 - i] ?? 0); after += Math.abs(x[h.index + i]); }
+      expect(after).toBeGreaterThan(before);
+    }
+  });
 });
 
 describe('the session', () => {
-  it('picks drum tracks and a mono overhead as the reference', async () => {
+  it('picks drum tracks, and the snare top as the reference', async () => {
     const engine = new Luna.MockEngine();
     engine.addSession('abc', { name: 'Kit', tracks: ['KICK IN_1', 'SNARE TOP_1', 'OHL_1', 'MONO OH_1', 'ROOM (LARGE)_1', 'Lead Vocal'] });
     await engine.settled();
     const luna = await Luna.connect({ port_: engine.port() });
     const session = await luna.session();
     const c = L.trackChoices(session);
-    expect(session.tracks.byId(c.referenceId).name.value).toBe('MONO OH_1');
+    expect(session.tracks.byId(c.referenceId).name.value).toBe('SNARE TOP_1');
+    // No snare: a mono overhead.
+    const fake = (names) => names.map((n, i) => ({ id: String(i), name: { value: n } }));
+    expect(L.pickReference(fake(['KICK IN', 'SNARE BOTTOM', 'OHL', 'MONO OH']))).toBe('3');
+    expect(L.pickReference(fake(['Kick', 'Snare Btm', 'Snare Top Condenser', 'Snare Top']))).toBe('3');
     expect(c.tracks.filter((t) => t.drum).map((t) => t.name)).toEqual(['KICK IN_1', 'SNARE TOP_1', 'OHL_1', 'MONO OH_1', 'ROOM (LARGE)_1']);
     expect(c.tracks.filter((t) => t.room).map((t) => t.name)).toEqual(['ROOM (LARGE)_1']);
     await luna.close();
