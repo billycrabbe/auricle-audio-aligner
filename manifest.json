@@ -2,18 +2,25 @@
     "package_name": "auricle Drum Aligner",
     "id": "com.auricleaudio.drum-aligner",
     "title": "auricle Drum Aligner",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "manufacturer": "auricle audio",
     "description": "Lines up your drum mics to one reference track, sample-accurate: reads the recorded audio, finds each mic's time offset and polarity, and slips the clips in one undo step.",
-    "categories": ["Editing","Mixing & Mastering"],
+    "categories": [
+        "Editing",
+        "Mixing & Mastering"
+    ],
     "sdk_version": "3.1.2",
     "min_luna_version": "3.1.2",
-    "engines": ["luna"],
+    "engines": [
+        "luna"
+    ],
     "html": "index.html",
     "target": "window",
     "floating": true,
     "show_with_session": true,
     "unload_on_close": true,
-    "width": 720,
-    "height": 560
+    "width": 920,
+    "height": 680,
+    "min_width": 760,
+    "min_height": 520
 }

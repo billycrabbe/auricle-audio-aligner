@@ -4,7 +4,8 @@
   <meta charset="UTF-8">
   <title>auricle Drum Aligner</title>
   <style>
-    /* auricle look: the palette and fonts of Heliopause (Theme.h), so the kit of auricle panels match. */
+    /* auricle look: Heliopause's palette and type (Figtree, Noto Serif Display, Share Tech Mono),
+       with red as the highlight, the colour of drum stems. */
     @font-face { font-family: Figtree; src: url(fonts/Figtree-Regular.ttf); font-weight: 400; }
     @font-face { font-family: Figtree; src: url(fonts/Figtree-SemiBold.ttf); font-weight: 600; }
     @font-face { font-family: Figtree; src: url(fonts/Figtree-Bold.ttf); font-weight: 700; }
@@ -12,105 +13,182 @@
     @font-face { font-family: NotoSerifDisplay; src: url(fonts/NotoSerifDisplay-Bold.ttf); font-weight: 700; }
     :root {
       color-scheme: dark;
-      --accent: #ff4b4b; --warn: #ffb15c; --ok: #9fd8a4; --mid: #e8c46a;
-      --bg: #16181a; --card: #1e2124; --field: #121416; --button: #24282c; --button-hover: #2d3236;
-      --text: #e7eef0; --button-text: #c9d2d6; --muted: #8a949a; --dim: #4a5056; --divider: #2a2e32; --row: #23272b;
+      --red: #ff4b4b; --red-soft: rgba(255, 75, 75, 0.12); --red-line: rgba(255, 75, 75, 0.55);
+      --amber: #f0b45a; --green: #8fd19e;
+      --bg: #131517; --panel: #1b1e21; --well: #0d0f10;
+      --line: #2a2f33; --line-soft: #22262a;
+      --text: #e9eef0; --text-2: #c3ccd1; --muted: #858f95; --dim: #4d555b;
+      --radius: 10px;
     }
     * { box-sizing: border-box; }
     html, body { margin: 0; height: 100%; background: var(--bg); }
     body { color: var(--text); font: 13px Figtree, -apple-system, Helvetica, sans-serif; -webkit-font-smoothing: antialiased;
-           display: flex; flex-direction: column; overflow: hidden; }
+           display: flex; flex-direction: column; overflow: hidden; user-select: none; }
     [hidden] { display: none !important; }
 
-    header { flex: none; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 16px;
-             background: linear-gradient(#1b1e21, #15171a); border-bottom: 1px solid #000; }
-    header svg { flex: none; }
-    .name { font: 700 19px NotoSerifDisplay, Georgia, serif; color: #f1f5f6; line-height: 1; }
-    .sub { font: 700 10px Figtree; letter-spacing: 0.16em; color: var(--muted); margin-top: 3px; }
-    #status { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    #status.err { color: var(--warn); }
+    /* ---------- Header ---------- */
+    header { flex: none; display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 18px;
+             background: linear-gradient(#1c1f22, #15171a); border-bottom: 1px solid #000; box-shadow: 0 1px 0 rgba(255,255,255,0.03); }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand .name { font: 700 20px NotoSerifDisplay, Georgia, serif; color: #f3f6f7; letter-spacing: 0.01em; line-height: 1; }
+    .brand .sub { font: 700 9.5px Figtree; letter-spacing: 0.22em; color: var(--muted); margin-top: 4px; }
+    .session { margin-left: auto; display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .chip { display: inline-flex; align-items: center; gap: 7px; height: 24px; padding: 0 10px; border-radius: 12px; background: var(--well);
+            border: 1px solid var(--line); color: var(--text-2); font: 600 12px Figtree; white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+    .chip .led { width: 6px; height: 6px; border-radius: 50%; background: var(--dim); flex: none; }
+    .chip .led.on { background: var(--green); box-shadow: 0 0 6px rgba(143,209,158,0.6); }
+    .chip .led.busy { background: var(--red); box-shadow: 0 0 6px rgba(255,75,75,0.7); animation: pulse 0.9s ease-in-out infinite alternate; }
+    @keyframes pulse { from { opacity: 0.35; } to { opacity: 1; } }
 
-    button, select { font: 600 13px Figtree, sans-serif; color: var(--button-text); background: var(--button); border: 1px solid #000;
-                     border-radius: 6px; height: 28px; padding: 0 14px; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,0.05); }
-    button:hover:not(:disabled), select:hover { background: var(--button-hover); }
-    button:disabled { opacity: 0.4; cursor: default; }
-    button.primary { color: #fff; background: var(--accent); }
-    button.primary:hover:not(:disabled) { background: #ff6a6a; }
-    button.on { color: var(--accent); background: #2e1a1a; }
-    select { padding: 0 8px; max-width: 220px; }
+    /* ---------- Controls ---------- */
+    button, select { font: 600 13px Figtree, sans-serif; color: var(--text-2); background: #25292d; border: 1px solid #050606;
+                     border-radius: 7px; height: 30px; padding: 0 14px; cursor: pointer;
+                     box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 1px 1px rgba(0,0,0,0.4); transition: background 0.12s, color 0.12s; }
+    button:hover:not(:disabled), select:hover:not(:disabled) { background: #2e3337; color: var(--text); }
+    button:disabled, select:disabled { opacity: 0.38; cursor: default; }
+    button.primary { color: #fff; background: linear-gradient(#ff5a5a, #e63b3b); border-color: #6b1010; box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 1px 2px rgba(0,0,0,0.5); }
+    button.primary:hover:not(:disabled) { background: linear-gradient(#ff6e6e, #f04848); color: #fff; }
+    select { appearance: none; -webkit-appearance: none; padding: 0 30px 0 12px; min-width: 190px; max-width: 240px; color: var(--text);
+             background: #25292d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ff4b4b' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 11px center; }
 
-    .bar { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--divider); }
-    .bar label { font: 700 11px Figtree; letter-spacing: 0.08em; color: var(--muted); }
-    .seg { display: inline-flex; margin-left: auto; }
-    .seg button { border-radius: 0; }
-    .seg button:first-child { border-radius: 6px 0 0 6px; }
-    .seg button:last-child { border-radius: 0 6px 6px 0; border-left: none; }
+    .strip { flex: none; display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-bottom: 1px solid var(--line-soft); }
+    .field-label { font: 700 10px Figtree; letter-spacing: 0.14em; color: var(--muted); }
+    .grow { flex: 1; }
+    .seg { display: inline-flex; padding: 2px; background: var(--well); border: 1px solid var(--line); border-radius: 8px; }
+    .seg button { height: 24px; padding: 0 12px; border: none; background: transparent; box-shadow: none; border-radius: 6px; font-size: 12px; color: var(--muted); }
+    .seg button.on { background: #2b3034; color: var(--text); box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 1px 2px rgba(0,0,0,0.5); }
 
-    main { flex: 1; overflow: auto; padding: 6px 16px 10px; }
-    table { width: 100%; border-collapse: collapse; }
-    th { position: sticky; top: 0; background: var(--bg); text-align: left; font: 700 10px Figtree; letter-spacing: 0.1em; color: var(--muted);
-         padding: 8px 6px 6px; border-bottom: 1px solid var(--divider); z-index: 1; }
-    td { padding: 5px 6px; border-bottom: 1px solid var(--row); white-space: nowrap; height: 34px; }
-    tr.ref td { background: rgba(255,75,75,0.08); }
-    tr.off td:not(:first-child) { opacity: 0.35; }
-    td.track { max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
-    td.num { font: 14px ShareTech, Menlo, monospace; text-align: right; color: var(--text); }
-    td.num.late { color: var(--accent); }
-    td.note { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
-    td.note.err { color: var(--warn); }
-    .tag { font: 700 10px Figtree; letter-spacing: 0.08em; color: var(--accent); border: 1px solid rgba(255,75,75,0.55); border-radius: 4px; padding: 1px 5px; margin-left: 6px; }
-    .conf { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); }
-    .dot.high { background: var(--ok); box-shadow: 0 0 6px rgba(159,216,164,0.5); }
-    .dot.medium { background: var(--mid); }
-    .dot.low { background: transparent; border: 1.5px solid var(--warn); }
-    td button { height: 24px; padding: 0 10px; font-size: 12px; }
-    td button.pol { width: 34px; padding: 0; font: 15px Figtree; }
-    td button.pol.suggest:not(.on) { border-color: rgba(255,177,92,0.8); }
-    input[type=checkbox] { accent-color: var(--accent); width: 14px; height: 14px; margin: 0; }
+    /* ---------- Track table ---------- */
+    main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 12px 18px; }
+    .card { background: var(--panel); border: 1px solid #0a0b0c; border-radius: var(--radius); box-shadow: 0 1px 0 rgba(255,255,255,0.03) inset, 0 2px 6px rgba(0,0,0,0.25); }
+    .tracks { flex: 1; min-height: 120px; overflow: auto; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; }
+    th { position: sticky; top: 0; z-index: 1; background: var(--panel); text-align: left; font: 700 9.5px Figtree; letter-spacing: 0.14em; color: var(--muted);
+         padding: 10px 8px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    th:first-child, td:first-child { padding-left: 14px; }
+    th.r, td.r { text-align: right; }
+    th button.link { height: auto; padding: 0 0 0 6px; border: none; background: none; box-shadow: none; font: 700 9.5px Figtree; letter-spacing: 0.14em; color: var(--red); }
+    th button.link:hover:not(:disabled) { background: none; color: #ff7a7a; }
+    td { padding: 0 8px; height: 38px; border-bottom: 1px solid var(--line-soft); white-space: nowrap; }
+    tbody tr:hover td { background: rgba(255,255,255,0.018); }
+    tbody tr.sel td { background: var(--red-soft); }
+    tbody tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--red); }
+    tbody tr.off td:not(:first-child) { opacity: 0.32; }
+    .tname { display: flex; align-items: center; gap: 9px; max-width: 230px; overflow: hidden; }
+    .tname .sw { width: 4px; height: 18px; border-radius: 2px; background: var(--dim); flex: none; }
+    .tname .n { overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--text); }
+    .badge { font: 700 9px Figtree; letter-spacing: 0.12em; color: var(--red); border: 1px solid var(--red-line); border-radius: 4px; padding: 2px 5px; flex: none; }
+    .mono { font: 14px ShareTech, Menlo, monospace; color: var(--text); }
+    .mono.late { color: var(--red); }
+    .mono.dim { color: var(--muted); }
+    /* Timing bar: centre is the reference; the mark sits left when early, right when late (to +/-3 ms). */
+    .tbar { position: relative; width: 84px; height: 14px; }
+    .tbar::before { content: ''; position: absolute; left: 0; right: 0; top: 6.5px; height: 1px; background: var(--line); }
+    .tbar::after { content: ''; position: absolute; left: 41.5px; top: 2px; width: 1px; height: 10px; background: var(--dim); }
+    .tbar i { position: absolute; top: 4px; height: 6px; border-radius: 3px; background: var(--text-2); }
+    .tbar i.late { background: var(--red); }
+    /* Confidence: three bars */
+    .conf { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; vertical-align: middle; }
+    .conf b { width: 4px; border-radius: 1px; background: var(--line); }
+    .conf b:nth-child(1) { height: 6px; } .conf b:nth-child(2) { height: 10px; } .conf b:nth-child(3) { height: 14px; }
+    .conf.high b { background: var(--green); }
+    .conf.medium b:nth-child(-n+2) { background: var(--amber); }
+    .conf.low b:nth-child(1) { background: var(--red); }
+    .ctext { margin-left: 7px; font-size: 12px; color: var(--muted); vertical-align: middle; }
+    button.pol { width: 30px; height: 24px; padding: 0; font: 15px Figtree; color: var(--muted); }
+    button.pol.on { color: var(--red); border-color: var(--red-line); background: #2a1b1c; }
+    button.pol.hint:not(.on) { color: var(--amber); }
+    /* Align / Leave switch */
+    .switch { display: inline-flex; padding: 2px; background: var(--well); border: 1px solid var(--line); border-radius: 7px; }
+    .switch button { height: 20px; padding: 0 9px; border: none; background: none; box-shadow: none; border-radius: 5px; font-size: 11.5px; color: var(--dim); }
+    .switch button:hover:not(:disabled) { background: none; color: var(--text-2); }
+    .switch button.on { background: #2b3034; color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+    .switch button.on.align { background: var(--red); color: #fff; }
+    td.note { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+    td.note.err { color: var(--amber); }
+    input[type=checkbox] { appearance: none; -webkit-appearance: none; width: 15px; height: 15px; margin: 0; border-radius: 4px; border: 1px solid #44494e;
+                           background: var(--well); display: grid; place-content: center; cursor: pointer; }
+    input[type=checkbox]:checked { background: var(--red); border-color: var(--red); }
+    input[type=checkbox]:checked::after { content: ''; width: 8px; height: 4px; border: solid #fff; border-width: 0 0 2px 2px; transform: rotate(-45deg) translate(1px, -1px); }
+    input[type=checkbox]:disabled { opacity: 0.5; cursor: default; }
 
-    footer { flex: none; display: flex; gap: 12px; align-items: center; padding: 8px 16px; border-top: 1px solid var(--divider);
-             color: var(--muted); font-size: 12px; background: var(--card); }
-    footer .grow { flex: 1; }
-    #showAll { height: 24px; font-size: 12px; padding: 0 10px; }
+    /* ---------- Hit view ---------- */
+    .hitview { flex: none; height: clamp(130px, 27vh, 200px); display: flex; flex-direction: column; }
+    .hv-head { display: flex; align-items: center; gap: 10px; padding: 9px 14px 7px; }
+    .hv-title { font: 700 10px Figtree; letter-spacing: 0.14em; color: var(--text-2); }
+    .hv-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .legend { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+    .legend i { width: 14px; height: 2px; border-radius: 1px; background: #b9c3c8; }
+    .legend i.red { background: var(--red); }
+    .hv-well { position: relative; flex: 1; margin: 0 10px 10px; border-radius: 7px; background: var(--well); overflow: hidden;
+               box-shadow: inset 0 1px 3px rgba(0,0,0,0.7); }
+    .hv-well canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .hv-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--dim); font-size: 12.5px; }
+
+    footer { flex: none; display: flex; align-items: center; gap: 12px; padding: 0 18px; height: 34px; border-top: 1px solid var(--line-soft);
+             color: var(--muted); font-size: 12px; }
+    footer button { height: 22px; font-size: 11.5px; padding: 0 10px; }
+    #status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #status.err { color: var(--amber); }
   </style>
 </head>
 <body>
   <header>
-    <!-- Mark: two hits, one late, pulled into line. -->
-    <svg width="30" height="28" viewBox="0 0 30 28" aria-hidden="true">
-      <path d="M2 9 H9 L11 2 L13 16 L15 9 H28" fill="none" stroke="#ff4b4b" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
-      <path d="M2 21 H9 L11 14 L13 27 L15 21 H28" fill="none" stroke="#c9d2d6" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
-    </svg>
-    <div>
-      <div class="name">Drum Aligner</div>
-      <div class="sub">AURICLE AUDIO</div>
+    <div class="brand">
+      <!-- Mark: a late hit pulled into line with the one above it. -->
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+        <rect x="0.5" y="0.5" width="29" height="29" rx="7" fill="#0d0f10" stroke="#2a2f33"/>
+        <path d="M5 11 H11 L12.6 5.5 L14.4 15.5 L16 11 H25" fill="none" stroke="#c3ccd1" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M5 21 H11 L12.6 15.5 L14.4 25.5 L16 21 H25" fill="none" stroke="#ff4b4b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <div class="name">Drum Aligner</div>
+        <div class="sub">AURICLE AUDIO</div>
+      </div>
     </div>
-    <div id="status">connecting…</div>
+    <div class="session"><span class="chip"><span class="led" id="led"></span><span id="sessionName">connecting…</span></span></div>
   </header>
 
-  <div class="bar">
-    <label for="reference">ALIGN TO</label>
-    <select id="reference"></select>
+  <div class="strip">
+    <span class="field-label">ALIGN TO</span>
+    <select id="reference" title="The track the others are lined up to. A snare top works best for a full kit."></select>
     <button id="analyse" class="primary" disabled>Analyse</button>
-    <button id="align" disabled>Align</button>
-    <div class="seg" title="Compare with the kit as it was. Uses LUNA's undo, so it only works until you make another edit.">
+    <span class="grow"></span>
+    <div class="seg" title="Compare with the kit as it was. Uses LUNA's undo, so it works until you make another edit.">
       <button id="before" disabled>Before</button>
       <button id="after" disabled>After</button>
     </div>
+    <button id="align" disabled>Align</button>
   </div>
 
   <main>
-    <table>
-      <thead>
-        <tr><th></th><th>TRACK</th><th style="text-align:right">OFFSET</th><th style="text-align:right">SAMPLES</th><th>CONFIDENCE</th><th>Ø</th><th>FIX</th><th></th></tr>
-      </thead>
-      <tbody id="rows"></tbody>
-    </table>
+    <div class="card tracks">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:30px"></th><th>TRACK</th><th class="r">OFFSET</th><th></th><th class="r">SAMPLES</th>
+            <th>Ø</th><th>CONFIDENCE</th><th>FIX<button class="link" id="alignAll" title="Align every measured track, low confidence included">ALL</button></th><th></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+
+    <div class="card hitview">
+      <div class="hv-head">
+        <span class="hv-title">HIT VIEW</span>
+        <span class="hv-sub" id="hvSub">Select a track to see it against the reference</span>
+        <span class="grow"></span>
+        <span class="legend"><i></i><span id="hvRef">reference</span></span>
+        <span class="legend"><i class="red"></i><span id="hvTrack">track</span></span>
+        <div class="seg"><button id="hvRaw" class="on">As recorded</button><button id="hvFixed">Aligned</button></div>
+      </div>
+      <div class="hv-well"><canvas id="hv"></canvas><div class="hv-empty" id="hvEmpty">Analyse, then click a track</div></div>
+    </div>
   </main>
 
   <footer>
-    <span class="grow" id="help">Tick your drum tracks, pick the track to line them up to, then Analyse.</span>
+    <span class="grow" id="status">Tick the drum tracks, choose what to line them up to, then Analyse.</span>
     <button id="showAll">Show all tracks</button>
   </footer>
 
