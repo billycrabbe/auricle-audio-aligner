@@ -1,10 +1,10 @@
 {
-    "package_name": "auricle Drum Aligner",
+    "package_name": "auricle Audio Aligner",
     "id": "com.auricleaudio.drum-aligner",
-    "title": "auricle Drum Aligner",
-    "version": "0.2.0",
+    "title": "auricle Audio Aligner",
+    "version": "0.3.0",
     "manufacturer": "auricle audio",
-    "description": "Lines up your drum mics to one reference track, sample-accurate: reads the recorded audio, finds each mic's time offset and polarity, and slips the clips in one undo step.",
+    "description": "Lines up tracks recorded together, sample-accurate: drum mics to the snare, or amp and cab mics to their DI. Reads the recorded audio, finds each track's time offset and polarity, and moves the clips in one undo step.",
     "categories": [
         "Editing",
         "Mixing & Mastering"

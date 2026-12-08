@@ -1,4 +1,4 @@
-// auricle Drum Aligner: the session side. No DOM here, so the tests can run it against
+// auricle Audio Aligner: the session side. No DOM here, so the tests can run it against
 // Luna.MockEngine. main.js draws what these functions return.
 //
 // The flow:
@@ -16,6 +16,9 @@
   const DRUM_RE = /\b(kick|kik|bd|bass ?drum|snare|snr|sn|tom|toms|floor|ft|oh|ohl|ohr|overheads?|o\/?h|hi-?hat|hh|hat|ride|crash|cym|cymbals?|china|splash|room|rooms|amb|ambience|drums?|kit|perc|front|rear|trash)\b/i;
   const ROOM_RE = /\b(room|rooms|amb|ambience|far|rear|front (high|low)|stereo (front|rear)|hall|trash)\b/i;
   const OH_RE = /\b(oh|ohl|ohr|overheads?|o\/h)\b/i;
+  // Instruments recorded on more than one source at once: a DI plus one or more amp or cab mics.
+  const DI_RE = /\b(di|d\.i\.?|direct|line|di ?box)\b/i;
+  const LAYER_RE = /\b(di|d\.i\.?|direct|line|amp|amps|cab|cabinet|speaker|spkr|sm57|57|121|ribbon|reamp|re-amp|mic|mics)\b/i;
 
   // Measuring setup.
   const WINDOW_SECONDS = 4; // length of each stretch measured
@@ -30,6 +33,8 @@
   const plainName = (name) => String(name ?? '').replace(/_\d+$/, '').replace(/_/g, ' ');
 
   const isDrumName = (name) => DRUM_RE.test(plainName(name));
+  const isDiName = (name) => DI_RE.test(plainName(name));
+  const isLayerName = (name) => !isDrumName(name) && LAYER_RE.test(plainName(name));
   const isRoomName = (name) => ROOM_RE.test(plainName(name));
 
   /**
@@ -55,12 +60,34 @@
     });
   }
 
-  /** Rows for the track picker: every audio track, drum ones marked, and the default reference. */
+  /**
+   * The default reference among DI and amp tracks: the DI, since it has no mic or speaker in
+   * the way and so comes first. Else the first of them.
+   */
+  function pickLayerReference(tracks) {
+    const i = tracks.findIndex((t) => isDiName(t.name.value));
+    return tracks[i < 0 ? 0 : i]?.id;
+  }
+
+  /**
+   * Rows for the track picker: every audio track, the suggested ones marked, and the default
+   * reference. A session with drums suggests the drum tracks (reference: the snare top);
+   * one without suggests its DI and amp tracks (reference: the DI).
+   */
   function trackChoices(session) {
     const tracks = audioTracks(session);
+    const drums = tracks.filter((t) => isDrumName(t.name.value));
+    const layers = tracks.filter((t) => isLayerName(t.name.value));
+    const kind = drums.length >= 2 ? 'drums' : layers.length >= 2 ? 'layers' : 'none';
+    const suggested = new Set((kind === 'drums' ? drums : kind === 'layers' ? layers : []).map((t) => t.id));
+    const referenceId = kind === 'drums' ? pickReference(drums) : kind === 'layers' ? pickLayerReference(layers) : tracks[0]?.id;
     return {
-      referenceId: pickReference(tracks.filter((t) => isDrumName(t.name.value))),
-      tracks: tracks.map((t) => ({ id: t.id, name: t.name.value ?? t.id, color: t.color?.value, drum: isDrumName(t.name.value), room: isRoomName(t.name.value) })),
+      kind,
+      referenceId,
+      tracks: tracks.map((t) => ({
+        id: t.id, name: t.name.value ?? t.id, color: t.color?.value,
+        suggested: suggested.has(t.id), drum: isDrumName(t.name.value), room: isRoomName(t.name.value),
+      })),
     };
   }
 
@@ -326,7 +353,7 @@
     const tl = session.musical.timeline;
     const notes = {};
     const todo = results.filter((r) => !r.error && choices[r.trackId]);
-    await session.transaction('Align drums', async () => {
+    await session.transaction('Align tracks', async () => {
       for (const r of todo) {
         const ch = choices[r.trackId];
         const track = session.tracks.byId(r.trackId);
@@ -368,7 +395,7 @@
   }
 
   globalThis.AddOnLogic = {
-    isDrumName, isRoomName, pickReference, trackChoices, trackClips, analyse, combine, defaultChoices, clipPlan, apply,
+    isDrumName, isRoomName, isDiName, isLayerName, pickReference, pickLayerReference, trackChoices, trackClips, analyse, combine, defaultChoices, clipPlan, apply,
     invertControls, isInverted, offsetText,
     constants: { WINDOW_SECONDS, WINDOWS, MAX_LAG_SECONDS },
   };

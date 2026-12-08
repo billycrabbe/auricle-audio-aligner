@@ -1,7 +1,13 @@
-# auricle Drum Aligner (LUNA Add On)
+# auricle Audio Aligner (LUNA Add On)
 
-Free auricle audio Add On for UA LUNA. Lines up drum mics to one reference track
-(a mono overhead by default), to the sample, and fixes flipped polarity, as one undo step.
+Free auricle audio Add On for UA LUNA. Lines up tracks recorded at the same time to one
+reference track, to the sample, and fixes flipped polarity, as one undo step:
+drum mics to the snare top, or bass and guitar amp/cab mics to their DI.
+
+With drums in the session it suggests the drum tracks and picks the snare top (then a mono
+overhead). With no drums it suggests DI and amp/cab tracks and picks the DI. Any track can be
+added with "Show all tracks", and any track can be the reference. The add-on id stays
+`com.auricleaudio.drum-aligner` so the existing install keeps working.
 
 ## How it works
 
@@ -15,7 +21,7 @@ Free auricle audio Add On for UA LUNA. Lines up drum mics to one reference track
    checked against plain correlation, is the polarity.
 4. **Confidence** is how well the three stretches agree: high (within 2 samples at 48 kHz),
    medium (within 12), low (more: check by ear; not aligned by default).
-5. **Apply** (one LUNA undo step, "Align drums"), per clip on the track's active playlist:
+5. **Apply** (one LUNA undo step, "Align tracks"), per clip on the track's active playlist:
    - `slip` the audio inside the clip when the file has audio to spare,
    - otherwise `move` the clip (pushing a clip that starts at the top of its file later),
    - otherwise, for a whole-file clip at zero that must come earlier, trim the last

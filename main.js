@@ -1,4 +1,4 @@
-// auricle Drum Aligner: the page. Connects to LUNA, follows the focused session, reads the
+// auricle Audio Aligner: the page. Connects to LUNA, follows the focused session, reads the
 // recorded files through LUNA, and draws what logic.js works out.
 
 const ADD_ON_ID = 'com.auricleaudio.drum-aligner';
@@ -111,7 +111,7 @@ function makeReader() {
 // ---------- Drawing ----------
 
 const resultsById = () => new Map((state.analysis?.results ?? []).map((r) => [r.trackId, r]));
-const visibleTracks = () => state.choices.tracks.filter((t) => state.showAll || t.drum || state.included.has(t.id));
+const visibleTracks = () => state.choices.tracks.filter((t) => state.showAll || t.suggested || state.included.has(t.id));
 const trackColor = (c) => (typeof c === 'number' ? `rgb(${(c >>> 16) & 255},${(c >>> 8) & 255},${c & 255})` : 'var(--dim)');
 const nameOf = (id) => state.choices?.tracks.find((t) => t.id === id)?.name ?? '';
 
@@ -238,7 +238,7 @@ function renderButtons() {
   $('before').classList.toggle('on', !!state.applied && state.showing === 'before');
   $('after').classList.toggle('on', !!state.applied && state.showing === 'after');
   $('reference').disabled = state.busy;
-  $('showAll').textContent = state.showAll ? 'Drum tracks only' : 'Show all tracks';
+  $('showAll').textContent = state.showAll ? 'Suggested tracks only' : 'Show all tracks';
   setLed(state.busy ? 'busy' : session ? 'on' : '');
 }
 
@@ -404,7 +404,7 @@ async function bindSession() {
   session = luna.sessions.current();
   if (!session) {
     $('sessionName').textContent = 'no session';
-    setStatus('Open a session with drums.');
+    setStatus('Open a session to align.');
     $('rows').innerHTML = '';
     renderButtons();
     return;
@@ -418,7 +418,7 @@ async function bindSession() {
     const ids = new Set(state.choices.tracks.map((t) => t.id));
     if (!state.referenceId || !ids.has(state.referenceId)) state.referenceId = state.choices.referenceId;
     if (state.included.size === 0 || [...state.included].some((id) => !ids.has(id))) {
-      state.included = new Set(state.choices.tracks.filter((t) => t.drum).map((t) => t.id));
+      state.included = new Set(state.choices.tracks.filter((t) => t.suggested).map((t) => t.id));
     }
     renderReference();
     renderRows();

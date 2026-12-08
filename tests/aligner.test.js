@@ -116,6 +116,19 @@ describe('the session', () => {
     await luna.close();
   });
 
+  it('without drums, suggests the DI and amp tracks with the DI as the reference', async () => {
+    const engine = new Luna.MockEngine();
+    engine.addSession('abc', { name: 'Bass', tracks: ['Bass Amp 57_1', 'Bass DI_1', 'Gtr Cab 121_1', 'Lead Vocal'] });
+    await engine.settled();
+    const luna = await Luna.connect({ port_: engine.port() });
+    const session = await luna.session();
+    const c = L.trackChoices(session);
+    expect(c.kind).toBe('layers');
+    expect(session.tracks.byId(c.referenceId).name.value).toBe('Bass DI_1');
+    expect(c.tracks.filter((t) => t.suggested).map((t) => t.name)).toEqual(['Bass Amp 57_1', 'Bass DI_1', 'Gtr Cab 121_1']);
+    await luna.close();
+  });
+
   // A session of four mics on one fake kit, each a whole-file clip from 0, as a recording leaves them.
   async function kitSession() {
     const engine = new Luna.MockEngine();
