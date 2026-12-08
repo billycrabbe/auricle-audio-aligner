@@ -65,5 +65,5 @@ def render(W, H, out, signal="#ff5a3c", deep="#4a2a8c"):
     d.text((pad, ky), "PHASE & TIME ALIGNMENT", font=ft, fill=(242, 242, 240))
     img.convert("RGB").resize((W, H), Image.LANCZOS).save(out)
 
-o = sys.argv[1]
-render(1600, 1200, os.path.join(o, "thumbnail.png"))
+if __name__ == "__main__":
+    render(1600, 1200, os.path.join(sys.argv[1], "thumbnail.png"))

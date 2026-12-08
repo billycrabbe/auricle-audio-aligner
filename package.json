@@ -1,7 +1,7 @@
 {
   "name": "auricle_audio_aligner",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "type": "module",
   "description": "auricle Audio Aligner, a LUNA Add On built with @uaudio/luna-builder-sdk",
   "scripts": {

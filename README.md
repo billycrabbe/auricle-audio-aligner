@@ -51,4 +51,4 @@ npm test
 npx ua-builder install   # symlinks into LUNA's Add Ons folder: Add Ons > Windows
 ```
 
-The listing picture (`screenshot.png`) is made by `design/make_thumbnail.py`, which uses the auricle brand kit in the auricle-release repo.
+UA Universe's card shows `icon.png` (the manifest's `icon`, made by `design/make_icon.py`); `screenshot.png` is made by `design/make_thumbnail.py`. Both use the auricle brand kit in the auricle-release repo.
