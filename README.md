@@ -1,4 +1,6 @@
-# auricle Audio Aligner (LUNA Add On)
+# Audio Aligner (LUNA Add On)
+
+![Audio Aligner](screenshot.png)
 
 Free auricle audio Add On for UA LUNA. Lines up tracks recorded at the same time to one
 reference track, to the sample, and fixes flipped polarity, as one undo step:
@@ -48,3 +50,5 @@ npm install
 npm test
 npx ua-builder install   # symlinks into LUNA's Add Ons folder: Add Ons > Windows
 ```
+
+The listing picture (`screenshot.png`) is made by `design/make_thumbnail.py`, which uses the auricle brand kit in the auricle-release repo.
