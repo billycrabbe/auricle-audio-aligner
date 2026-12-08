@@ -152,9 +152,10 @@
     re.set(target.subarray(0, Math.min(target.length, N)));
     fft(re, im, false);
 
-    // Cross-spectrum X * conj(R), partly whitened and band-limited to 30 Hz .. 18 kHz.
     const lo = Math.max(1, Math.floor((30 * N) / sampleRate));
     const hi = Math.min(N / 2 - 1, Math.ceil((Math.min(18000, 0.45 * sampleRate) * N) / sampleRate));
+
+    // Cross-spectrum X * conj(R), partly whitened, band-limited to 30 Hz .. 18 kHz.
     let maxMag = 0;
     for (let k = 0; k <= N / 2; k++) {
       const gr = re[k] * prep.re[k] + im[k] * prep.im[k];
@@ -184,6 +185,16 @@
     }
     const rms = Math.sqrt(sumSq / (2 * maxLag + 1)) || 1e-30;
     const lag = bestK - maxLag;
+    // Sub-sample: fit a parabola through the peak and its two neighbours.
+    let frac = 0;
+    if (bestK > 0 && bestK < 2 * maxLag) {
+      const s = Math.sign(best) || 1;
+      const a = s * re[bestK - 1];
+      const b = s * re[bestK];
+      const c = s * re[bestK + 1];
+      const den = a - 2 * b + c;
+      if (den < 0) frac = Math.max(-0.5, Math.min(0.5, (0.5 * (a - c)) / den));
+    }
 
     // Plain correlation at that lag, for the polarity cross-check and a familiar -1..1 number.
     let xy = 0;
@@ -198,7 +209,7 @@
     const plainSign = Math.abs(correlation) < 0.02 ? 0 : Math.sign(correlation);
     const polarity = peakSign === plainSign || plainSign === 0 ? (plainSign === 0 ? (Math.abs(best) / rms > 12 ? peakSign : 0) : peakSign) : 0;
 
-    return { lag, polarity, confidence: Math.abs(best) / rms, correlation, silent: xx === 0 };
+    return { lag, exact: lag + frac, polarity, confidence: Math.abs(best) / rms, correlation, silent: xx === 0 };
   }
 
   /**

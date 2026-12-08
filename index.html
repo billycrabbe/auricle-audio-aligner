@@ -12,7 +12,7 @@
     @font-face { font-family: NotoSerifDisplay; src: url(fonts/NotoSerifDisplay-Bold.ttf); font-weight: 700; }
     :root {
       color-scheme: dark;
-      --accent: #ffd66e; --warn: #ff9b7d; --ok: #9fd8a4; --mid: #e8c46a;
+      --accent: #ff4b4b; --warn: #ffb15c; --ok: #9fd8a4; --mid: #e8c46a;
       --bg: #16181a; --card: #1e2124; --field: #121416; --button: #24282c; --button-hover: #2d3236;
       --text: #e7eef0; --button-text: #c9d2d6; --muted: #8a949a; --dim: #4a5056; --divider: #2a2e32; --row: #23272b;
     }
@@ -34,9 +34,9 @@
                      border-radius: 6px; height: 28px; padding: 0 14px; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,0.05); }
     button:hover:not(:disabled), select:hover { background: var(--button-hover); }
     button:disabled { opacity: 0.4; cursor: default; }
-    button.primary { color: #111; background: var(--accent); }
-    button.primary:hover:not(:disabled) { background: #ffe08f; }
-    button.on { color: var(--accent); background: #2a2618; }
+    button.primary { color: #fff; background: var(--accent); }
+    button.primary:hover:not(:disabled) { background: #ff6a6a; }
+    button.on { color: var(--accent); background: #2e1a1a; }
     select { padding: 0 8px; max-width: 220px; }
 
     .bar { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--divider); }
@@ -51,22 +51,22 @@
     th { position: sticky; top: 0; background: var(--bg); text-align: left; font: 700 10px Figtree; letter-spacing: 0.1em; color: var(--muted);
          padding: 8px 6px 6px; border-bottom: 1px solid var(--divider); z-index: 1; }
     td { padding: 5px 6px; border-bottom: 1px solid var(--row); white-space: nowrap; height: 34px; }
-    tr.ref td { background: rgba(255,214,110,0.06); }
+    tr.ref td { background: rgba(255,75,75,0.08); }
     tr.off td:not(:first-child) { opacity: 0.35; }
     td.track { max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
     td.num { font: 14px ShareTech, Menlo, monospace; text-align: right; color: var(--text); }
     td.num.late { color: var(--accent); }
     td.note { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
     td.note.err { color: var(--warn); }
-    .tag { font: 700 10px Figtree; letter-spacing: 0.08em; color: var(--accent); border: 1px solid rgba(255,214,110,0.5); border-radius: 4px; padding: 1px 5px; margin-left: 6px; }
+    .tag { font: 700 10px Figtree; letter-spacing: 0.08em; color: var(--accent); border: 1px solid rgba(255,75,75,0.55); border-radius: 4px; padding: 1px 5px; margin-left: 6px; }
     .conf { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); }
     .dot.high { background: var(--ok); box-shadow: 0 0 6px rgba(159,216,164,0.5); }
     .dot.medium { background: var(--mid); }
-    .dot.low { background: var(--warn); }
+    .dot.low { background: transparent; border: 1.5px solid var(--warn); }
     td button { height: 24px; padding: 0 10px; font-size: 12px; }
     td button.pol { width: 34px; padding: 0; font: 15px Figtree; }
-    td button.pol.suggest:not(.on) { border-color: rgba(255,155,125,0.7); }
+    td button.pol.suggest:not(.on) { border-color: rgba(255,177,92,0.8); }
     input[type=checkbox] { accent-color: var(--accent); width: 14px; height: 14px; margin: 0; }
 
     footer { flex: none; display: flex; gap: 12px; align-items: center; padding: 8px 16px; border-top: 1px solid var(--divider);
@@ -79,7 +79,7 @@
   <header>
     <!-- Mark: two hits, one late, pulled into line. -->
     <svg width="30" height="28" viewBox="0 0 30 28" aria-hidden="true">
-      <path d="M2 9 H9 L11 2 L13 16 L15 9 H28" fill="none" stroke="#ffd66e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M2 9 H9 L11 2 L13 16 L15 9 H28" fill="none" stroke="#ff4b4b" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
       <path d="M2 21 H9 L11 14 L13 27 L15 21 H28" fill="none" stroke="#c9d2d6" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
     </svg>
     <div>

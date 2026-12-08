@@ -60,7 +60,32 @@ function makeReader() {
     }
     return f;
   }
+  // LUNA's coarse waveform overview (32 peaks a second) says where each track is loud without
+  // reading its file. Undefined when LUNA has not analysed the file: then the file is read.
+  const overviews = new Map();
+  async function overview(source) {
+    if (!overviews.has(source.id)) {
+      overviews.set(source.id, (async () => {
+        const info = await source.overviewInfo({ kind: 'coarse' }).catch(() => undefined);
+        if (!info?.count) return undefined;
+        const peaks = new Float32Array(info.count);
+        let bps = 32;
+        for (let i = 0; i < info.count; i += 4096) {
+          const page = await source.overview({ index: i, count: Math.min(4096, info.count - i), kind: 'coarse' });
+          if (!page) return undefined;
+          bps = page.binsPerSecond;
+          for (const ch of page.channels) for (let j = 0; j < page.count; j++) {
+            const p = Math.max(Math.abs(ch.min[j]), Math.abs(ch.max[j]));
+            if (p > peaks[i + j]) peaks[i + j] = p;
+          }
+        }
+        return { binsPerSecond: bps, peaks };
+      })().catch(() => undefined));
+    }
+    return overviews.get(source.id);
+  }
   return {
+    overview,
     async header(path) { return (await file(path)).header; },
     async read(path, startFrame, frames) {
       const f = await file(path);
@@ -134,7 +159,7 @@ function renderRows() {
       ms.classList.toggle('late', r.lag > 0);
       tr.querySelector('.smp').textContent = o.samples;
       tr.querySelector('.c').innerHTML = `<span class="conf"><span class="dot ${r.confidence}"></span>${r.confidence}</span>`;
-      tr.querySelector('.c').title = r.spread ? `The ${state.analysis.windows.length} measurements were ${r.spread} samples apart.` : 'Every measurement agreed to the sample.';
+      tr.querySelector('.c').title = `${r.agree} of ${r.of} measurements agreed` + (r.spread ? `, within ${r.spread} samples.` : ' exactly.');
 
       if (sw) {
         const pol = document.createElement('button');
@@ -148,13 +173,13 @@ function renderRows() {
         const fix = document.createElement('button');
         fix.textContent = sw.align ? 'Align' : 'Leave';
         fix.className = sw.align ? 'on' : '';
-        fix.disabled = state.busy || !!state.applied || r.lag === 0;
+        fix.disabled = state.busy || !!state.applied || Math.abs(r.lag) < 0.5;
         fix.title = t.room ? 'Room mics are usually left late on purpose' : '';
         fix.onclick = () => { sw.align = !sw.align; renderRows(); };
         tr.querySelector('.f').appendChild(fix);
       }
       if (state.notes[t.id]) note.textContent = state.notes[t.id];
-      else if (r.lag === 0) note.textContent = 'already lined up';
+      else if (Math.abs(r.lag) < 0.5) note.textContent = 'already lined up';
       else if (t.room && !sw?.align) note.textContent = 'room mic: left late';
       else if (r.confidence === 'low') note.textContent = 'not sure: check by ear';
     }
@@ -204,9 +229,8 @@ async function analyse() {
       onProgress: (id, s) => { state.progress[id] = s; renderRows(); },
     });
     state.switches = await AddOnLogic.defaultChoices(session, state.referenceId, state.analysis.results);
-    const at = state.analysis.windows.map((s) => Luna.formatMinSec(s)).join(', ');
     setStatus(`measured ${trackIds.length} tracks in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
-    $('help').textContent = `Measured at ${at}, where the kit is loudest. + means the track is late, − early. Check the switches, then Align.`;
+    $('help').textContent = 'Each track is measured in 5 places where it plays loudest. + means late, − early, in samples to a tenth. Check the switches, then Align.';
   } catch (e) {
     setStatus(e.message ?? String(e), true);
   } finally {

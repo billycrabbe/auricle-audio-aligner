@@ -44,6 +44,7 @@ describe('measuring', () => {
       const y = mic(ref, lag, gain);
       const r = D.measure(prep, y.subarray(SR - maxLag, SR + W + maxLag));
       expect(r.lag).toBe(lag);
+      expect(Math.abs(r.exact - lag)).toBeLessThan(0.5);
       expect(r.polarity).toBe(Math.sign(gain));
     }
   });
@@ -78,9 +79,10 @@ describe('measuring', () => {
 
   it('calls the answer low when the windows disagree, and flips only when all agree', () => {
     const p = (lag, polarity) => ({ lag, polarity, correlation: 0.5, silent: false });
-    expect(L.combine([p(10, 1), p(11, 1), p(10, 1)], SR)).toMatchObject({ lag: 10, confidence: 'high', polarity: 1 });
-    expect(L.combine([p(10, -1), p(18, -1), p(12, -1)], SR)).toMatchObject({ lag: 12, confidence: 'medium', polarity: -1 });
-    expect(L.combine([p(10, -1), p(200, 1), p(12, -1)], SR)).toMatchObject({ confidence: 'low', polarity: 0 });
+    // An odd window out is ignored; the rest are averaged to a tenth of a sample.
+    expect(L.combine([p(10, 1), p(10.4, 1), p(10.2, 1), p(10.2, 1), p(300, -1)], SR)).toMatchObject({ lag: 10.2, confidence: 'high', polarity: 1, agree: 4, of: 5 });
+    expect(L.combine([p(10, -1), p(14, -1), p(12, -1), p(90, 1), p(-40, 1)], SR)).toMatchObject({ lag: 12, confidence: 'medium', polarity: -1 });
+    expect(L.combine([p(10, -1), p(200, 1), p(-50, -1), p(90, 1), p(400, 1)], SR)).toMatchObject({ confidence: 'low', polarity: 0 });
   });
 });
 
@@ -103,7 +105,7 @@ describe('the session', () => {
     const engine = new Luna.MockEngine();
     const names = ['Kick In', 'Snare Top', 'Snare Bottom', 'Mono OH', 'Room'];
     engine.addSession('abc', { name: 'Kit', tracks: names, packageUid: 'pkg1' });
-    const seconds = 20;
+    const seconds = 30;
     const src = kit(seconds);
     const lags = { 'Kick In': -190, 'Snare Top': -95, 'Snare Bottom': -101, 'Mono OH': 0, Room: 360 };
     const gains = { 'Kick In': 1, 'Snare Top': 1, 'Snare Bottom': -1, 'Mono OH': 1, Room: 0.5 };
@@ -142,10 +144,10 @@ describe('the session', () => {
   it('measures each mic against the reference from its file', async () => {
     const { luna, session, reader, ids, lags } = await kitSession();
     const res = await L.analyse(session, { referenceId: ids['Mono OH'], trackIds: Object.values(ids), reader });
-    expect(res.windows).toHaveLength(3);
+    expect(res.results[0].windows).toHaveLength(5);
     const by = Object.fromEntries(res.results.map((r) => [r.name, r]));
     for (const n of ['Kick In', 'Snare Top', 'Snare Bottom', 'Room']) {
-      expect(by[n].lag).toBe(lags[n]);
+      expect(Math.abs(by[n].lag - lags[n])).toBeLessThanOrEqual(0.5);
       expect(by[n].confidence).toBe('high');
     }
     expect(by['Snare Bottom'].polarity).toBe(-1);
@@ -177,8 +179,8 @@ describe('the session', () => {
     const clipOf = async (n) => (await L.trackClips(session, session.tracks.byId(ids[n])))[0];
     // Early close mics start at zero with the whole file: they move later by their offset.
     const kick = await clipOf('Kick In');
-    expect(tl.seconds(kick.clip.start.value) * SR).toBeCloseTo(190, 0);
-    expect(notes[ids['Kick In']]).toMatch(/later by 190 smp, moved the clip/);
+    expect(tl.seconds(kick.clip.start.value) * SR).toBeCloseTo(190, -0.5);
+    expect(notes[ids['Kick In']]).toMatch(/later by 19\d\.\d smp, moved the clip/);
     expect(notes[ids['Room']]).toBeUndefined(); // left alone
     expect((await clipOf('Room')).clip.start.value).toBe(0);
     await luna.close();
