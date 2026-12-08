@@ -1,0 +1,19 @@
+{
+  "name": "auricle_drum_aligner",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "auricle Drum Aligner, a LUNA Add On built with @uaudio/luna-builder-sdk",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "serve": "ua-builder serve",
+    "install-addon": "ua-builder install",
+    "pack": "ua-builder pack"
+  },
+  "devDependencies": {
+    "@uaudio/luna-builder-sdk": "file:../../../.claude/plugins/cache/luna-builder-sdk/ua-luna-builder/3.1.2",
+    "vite": "8.3.0",
+    "vitest": "5.0.1"
+  }
+}
