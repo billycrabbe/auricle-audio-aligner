@@ -1,7 +1,7 @@
 // auricle Audio Aligner: the page. Connects to LUNA, follows the focused session, reads the
 // recorded files through LUNA, and draws what logic.js works out.
 
-const ADD_ON_ID = 'com.auricleaudio.drum-aligner';
+const ADD_ON_ID = 'com.auricleaudio.audio-aligner';
 const $ = (id) => document.getElementById(id);
 
 let luna;

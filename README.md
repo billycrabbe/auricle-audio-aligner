@@ -6,8 +6,7 @@ drum mics to the snare top, or bass and guitar amp/cab mics to their DI.
 
 With drums in the session it suggests the drum tracks and picks the snare top (then a mono
 overhead). With no drums it suggests DI and amp/cab tracks and picks the DI. Any track can be
-added with "Show all tracks", and any track can be the reference. The add-on id stays
-`com.auricleaudio.drum-aligner` so the existing install keeps working.
+added with "Show all tracks", and any track can be the reference.
 
 ## How it works
 
